@@ -1,0 +1,8 @@
+[package]
+name = "talos-adapter-dummy"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+talos-core = { path = "../talos-core" }

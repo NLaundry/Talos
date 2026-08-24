@@ -1,0 +1,6 @@
+# The single toolchain pin for Talos: product code AND lint crates move together.
+# See specs/ops/toolchain-rust and specs/ops/native-lints.
+[toolchain]
+channel = "1.98.0"
+profile = "minimal"
+components = ["rustc-dev"]

@@ -1,0 +1,16 @@
+[workspace]
+resolver = "2"
+members = ["crates/*", "lints/talos-*"]
+default-members = ["crates/*"]  # lints build only under the nightly lint pin
+exclude = ["lints/vendor"]
+
+# Role manifest: the substrate every structural check reads.
+# Keep in sync with dylint.toml at this root.
+[workspace.metadata.talos]
+core = ["talos-core"]
+adapter = ["talos-adapter-dummy"]
+
+# Repo-owned dylint libraries, discovered without extra wiring
+# (ops.native-lints).
+[workspace.metadata.dylint]
+libraries = [{ path = "lints/*" }]

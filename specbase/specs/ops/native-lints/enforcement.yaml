@@ -1,0 +1,7 @@
+bindings:
+  lint-build:
+    type: command
+    covers:
+      - dylint-harness
+      - lints-track-toolchain
+    source: tools/check-lints

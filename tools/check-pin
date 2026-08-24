@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Conformance source for ops.toolchain-rust (binding: pin-conformance).
+#
+# Proves a committed toolchain pin exists, declares channel and version, and
+# that the toolchain manager resolves the active toolchain to exactly it.
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+pin="$root/rust-toolchain.toml"
+
+if [[ ! -f "$pin" ]]; then
+  echo "FAIL ops.toolchain-rust: no committed toolchain pin at rust-toolchain.toml" >&2
+  exit 1
+fi
+
+channel="$(awk -F'"' '/^channel/{print $2; exit}' "$pin")"
+if [[ -z "${channel:-}" ]]; then
+  echo "FAIL ops.toolchain-rust: pin declares no channel" >&2
+  exit 1
+fi
+if [[ "$channel" != 1.* ]]; then
+  echo "FAIL ops.toolchain-rust: product pin must be an exact stable version, got '$channel'" >&2
+  exit 1
+fi
+
+command -v rustup >/dev/null || { echo "FAIL: rustup required" >&2; exit 1; }
+
+active="$(rustup show active-toolchain | awk '{print $1}')"
+# "1.98.0" selects "<version>-<host-triple>"; compare the leading version.
+if [[ "${active%%-*}" != "$channel" ]]; then
+  echo "FAIL ops.toolchain-rust: active toolchain '$active' does not resolve to pinned '$channel'" >&2
+  exit 1
+fi
+
+echo "check-pin: OK (active toolchain resolves to pinned $channel)"

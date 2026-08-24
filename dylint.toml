@@ -1,0 +1,5 @@
+[talos-ring]
+core_crates = ["talos_core"]
+
+[talos-purity]
+core_crates = ["talos_core"]

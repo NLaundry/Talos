@@ -1,0 +1,14 @@
+error: core names external crate `talos_adapter_dummy`; obtain it through a port defined in core (architecture.hexagonal-core)
+  --> $DIR/violate.rs:1:1
+   |
+LL | use talos_adapter_dummy::SystemClock;
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: core names external crate `talos_adapter_dummy`; obtain it through a port defined in core (architecture.hexagonal-core)
+  --> $DIR/violate.rs:4:18
+   |
+LL |     let _clock = SystemClock;
+   |                  ^^^^^^^^^^^
+
+error: aborting due to 2 previous errors
+

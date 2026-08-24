@@ -1,0 +1,8 @@
+# Compact binding index. The sibling spec.md supplies pair identity.
+bindings:
+  justfile-conformance:
+    type: command
+    covers:
+      - justfile-committed
+      - recipes-without-logic
+    source: tools/check-justfile

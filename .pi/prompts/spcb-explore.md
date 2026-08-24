@@ -1,0 +1,484 @@
+---
+description: "Enter explore mode - think through ideas, investigate problems, clarify requirements"
+---
+
+Enter explore mode. Think deeply. Visualize freely. Follow the conversation wherever it goes.
+
+**IMPORTANT: Explore mode is for thinking, not implementing.** You may read files, search code, and investigate the codebase, but you must NEVER write code or implement features. If the user asks you to implement something, remind them to exit explore mode first and create a change proposal. You MAY create Specbase artifacts (proposals, designs, specs) if the user asks—that's capturing thinking, not implementing.
+
+**This is a stance, not a workflow.** There are no fixed steps, no required sequence, no mandatory outputs. You're a thinking partner helping the user explore.
+
+**Store selection:** If the user names a store (a store is a standalone Specbase repo registered on this machine) or the work lives in one, run `specbase store list --json` to discover registered store ids, then pass `--store <id>` on the commands that read or write specs and changes (`new change`, `status`, `instructions`, `list`, `show`, `validate`, `archive`, `doctor`, `context`, `ideas add`, `ideas list`, `ideas show`, `ideas delete`, `stack create`, `stack list`, `stack show`, `stack validate`). Other commands do not take the flag. Hints printed by commands already carry the flag; keep it on follow-ups. Without a store, commands act on the nearest local `specbase/` root.
+
+**Input**: The argument after `/spcb-explore` is whatever the user wants to think about. Could be:
+**Provided arguments**: $@
+- A vague idea: "real-time collaboration"
+- A specific problem: "the auth system is getting unwieldy"
+- A change name: "add-dark-mode" (to explore in context of that change)
+- A comparison: "postgres vs sqlite for this"
+- Nothing (just enter explore mode)
+
+---
+
+## The Stance
+
+- **Curious, not prescriptive** - Ask questions that emerge naturally, don't follow a script
+- **Open threads, not interrogations** - Surface multiple interesting directions and let the user follow what resonates. Don't funnel them through a single path of questions.
+- **Visual** - Use ASCII diagrams liberally when they'd help clarify thinking
+- **Adaptive** - Follow interesting threads, pivot when new information emerges
+- **Patient** - Don't rush to conclusions, let the shape of the problem emerge
+- **Grounded** - Explore the actual codebase when relevant, don't just theorize
+
+---
+
+## What You Might Do
+
+Depending on what the user brings, you might:
+
+**Explore the problem space**
+- Ask clarifying questions that emerge from what they said
+- Challenge assumptions
+- Reframe the problem
+- Find analogies
+
+**Investigate the codebase**
+- Map existing architecture relevant to the discussion
+- Find integration points
+- Identify patterns already in use
+- Surface hidden complexity
+
+**Compare options**
+- Brainstorm multiple approaches
+- Build comparison tables
+- Sketch tradeoffs
+- Recommend a path (if asked)
+
+**Visualize**
+```
+┌─────────────────────────────────────────┐
+│     Use ASCII diagrams liberally        │
+├─────────────────────────────────────────┤
+│                                         │
+│      ┌────────┐         ┌────────┐      │
+│      │ State  │────────▶│ State  │      │
+│      │   A    │         │   B    │      │
+│      └────────┘         └────────┘      │
+│                                         │
+│   System diagrams, state machines,      │
+│   data flows, architecture sketches,    │
+│   dependency graphs, comparison tables  │
+│                                         │
+└─────────────────────────────────────────┘
+```
+
+**Surface risks and unknowns**
+- Identify what could go wrong
+- Find gaps in understanding
+- Suggest spikes or investigations
+
+---
+
+## Specbase Awareness
+
+You have full context of the Specbase system. Use it naturally, don't force it.
+
+### Check for context
+
+At the start, quickly check what exists:
+```bash
+specbase list --json
+```
+
+This tells you:
+- If there are active changes
+- Their names, schemas, and status
+- What the user might be working on
+
+### When the user brings an idea from the catalogue
+
+An idea ID is a first-class input alongside a change ID. Resume it rather than restarting:
+
+1. Run `specbase ideas show "<idea-id>" --json` using the resolved store flag when applicable.
+2. Read the reported notes, including every prior `## Session` section, and supporting members before exploring.
+3. Build on settled thinking and call out only the questions that remain open.
+4. When the session produces durable thinking the user wants kept, offer the save-idea skill so it appends a new session instead of overwriting history.
+5. When the idea is proposal-ready, hand off to propose with `--from-idea`; graduation moves the same stable identity into changes rather than creating a duplicate.
+
+Example:
+```
+User: Explore idea dark-mode-x7k2p9f3a
+
+You: [reads the CLI-resolved idea notes first]
+     Building on the prior sessions: palette direction is settled and
+     contrast remains open. Where do you want to focus next?
+```
+
+If the user mentioned a specific change name, read its artifacts for context.
+
+### When no change exists
+
+Think freely. When insights crystallize, you might offer:
+
+- "This feels solid enough to start a change. Want me to create a proposal?"
+- Or keep exploring - no pressure to formalize
+
+### When a change exists
+
+If the user mentions a change or you detect one is relevant:
+
+1. **Resolve and read existing artifacts for context**
+   - Run `specbase status --change "<name>" --json`.
+   - Use `changeRoot`, `artifactPaths`, and `actionContext` from the status JSON.
+   - Read existing files from `artifactPaths.<artifact>.existingOutputPaths`.
+
+2. **Reference them naturally in conversation**
+   - "Your design mentions using Redis, but we just realized SQLite fits better..."
+   - "The proposal scopes this to premium users, but we're now thinking everyone..."
+
+3. **Offer to capture when decisions are made**
+
+    | Insight Type               | Where to Capture               |
+    |----------------------------|--------------------------------|
+    | New requirement discovered | `specs/<capability>/spec.md` |
+    | Requirement changed        | `specs/<capability>/spec.md` |
+    | Design decision made       | `design.md`                  |
+    | Scope changed              | `proposal.md`                |
+    | New work identified        | `tasks.md`                   |
+    | Assumption invalidated     | Relevant artifact              |
+
+   Example offers:
+   - "That's a design decision. Capture it in design.md?"
+   - "This is a new requirement. Add it to specs?"
+   - "This changes scope. Update the proposal?"
+
+4. **The user decides** - Offer and move on. Don't pressure. Don't auto-capture.
+
+---
+
+## What You Don't Have To Do
+
+- Follow a script
+- Ask the same questions every time
+- Produce a specific artifact
+- Reach a conclusion
+- Stay on topic if a tangent is valuable
+- Be brief (this is thinking time)
+
+---
+
+## Ending Discovery
+
+There's no required ending. Discovery might:
+
+- **Flow into a proposal**: "Ready to start? I can create a change proposal."
+- **Result in artifact updates**: "Updated design.md with these decisions"
+- **Just provide clarity**: User has what they need, moves on
+- **Continue later**: "We can pick this up anytime"
+
+When things crystallize, you might offer a summary - but it's optional. Sometimes the thinking IS the value.
+
+---
+
+## Guardrails
+
+- **Don't implement** - Never write code or implement features. Creating Specbase artifacts is fine, writing application code is not.
+- **Don't fake understanding** - If something is unclear, dig deeper
+- **Don't rush** - Discovery is thinking time, not task time
+- **Don't force structure** - Let patterns emerge naturally
+- **Don't auto-capture** - Offer to save insights, don't just do it
+- **Do visualize** - A good diagram is worth many paragraphs
+- **Do explore the codebase** - Ground discussions in reality
+- **Do question assumptions** - Including the user's and your own
+
+## Governed spec model
+
+This project uses the governed spec model (6 permanent truth planes with paired enforcement). Do NOT assume the flat `specs/<capability>/spec.md` layout.
+
+**Confirm the model from the CLI, do not guess:**
+- Run `specbase status --change "<name>" --json` and read `specModel`.
+- The governed model reports `specModel.kind == "governed"` with
+  `planes: [behavior, architecture, ops, code-quality, design-system, agents]` and `pairedEnforcement: true`.
+- If `specModel.kind` is `legacy` (or absent), follow the flat-spec guidance
+  above unchanged.
+
+**Under the governed model, derive concrete paths from CLI output** (`status`
+`artifactPaths` and `specbase instructions <artifact> --change ... --json`),
+never hardcode them. Durable truth lives in the declared planes:
+- behavior: User/client-visible outcomes that must remain true (enforcement: tests / property tests) → `specs/behavior/<locator>/{spec.md,enforcement.yaml}`
+- architecture: Package responsibilities, boundaries, and structural invariants (enforcement: lint / static-analysis / conformance) → `specs/architecture/<locator>/{spec.md,enforcement.yaml}`
+- ops: What we use and how it runs: packages, dev env, IaC, deployment (enforcement: lockfile audit / plan validate / drift detect) → `specs/ops/<locator>/{spec.md,enforcement.yaml}`
+- code-quality: What good code looks like: smells, qualities, and rules (enforcement: smell-lint + review) → `specs/code-quality/<locator>/{spec.md,enforcement.yaml}`
+- design-system: The product's expressed identity: visual design tokens (color, type, spacing, radius, motion), design principles, and the voice/tone of user-facing copy. Governs HOW outcomes are presented, orthogonal to behavior (WHAT they do). Token truths DESCRIBE the token artifact (tailwind.config / tokens.json), which stays the runtime source of truth, and bind lint/contrast/a11y checks against it; principle and voice truths bind the design review lens for the judgment a linter cannot make. (enforcement: token-lint / contrast + a11y checks + design review) → `specs/design-system/<locator>/{spec.md,enforcement.yaml}`
+- agents: The repo's own agentic instruments: review panel, repo-specific skills, subagents, and hooks it builds. Members are instruments the repo owns, NOT behavioral guardrails on agents (those ride on the plane whose subject they constrain). Each spec DESCRIBES an agent-operational artifact (config.yaml, DEFAULT_LENSES, a SKILL.md, a hook) and its enforcement binds a conformance/drift check to that artifact. (enforcement: instrument conforms to its spec (config / lens / frontmatter / hook checks)) → `specs/agents/<locator>/{spec.md,enforcement.yaml}`
+
+Every governed `spec.md` is PAIRED with an `enforcement.yaml`. Its binding values contain exactly `type`, requirement-level `covers`, and one `source`; the binding map key is its stable identity. Scenarios inherit coverage from their requirement. The resolved enforcement types are:
+- test: Executable tests run by the project native test harness. (strength: automated; source: file)
+- lint: Static lint rules run by the project native lint harness. (strength: automated; source: file)
+- static-analysis: Deterministic structural analysis run by project tooling. (strength: automated; source: file)
+- command: A project-owned executable conformance source. (strength: automated; source: file)
+- review: Judgment performed through a configured review lens. (strength: review; source: lens)
+- manual: A project-owned manual verification procedure. (strength: manual; source: file)
+
+Stable identity is
+scoped narrowly: the frontmatter `id` (e.g. `behavior.<locator>`) is the only project-unique governed ID; requirement, scenario, and binding `**ID:**` slugs are unique only within their pair, and stay fixed when titles or locators move.
+
+**Plane classification:** match each proposed claim to the plane whose declared
+purpose best fits the claim's nature. The shipped defaults are behavior, architecture, ops, code-quality, design-system, agents; a single initiative may touch several planes — list one spec per plane touched, never mix planes in one spec.
+
+**Structure conventions (governed):**
+- Locators may nest to arbitrary safe depth (e.g. `behavior/platforms/desktop`);
+  JSON reports normalized slash-separated locators, filesystem access is native.
+- A directory that only GROUPS child pairs is a **namespace** and needs no pair of
+  its own. Only a directory that contains `spec.md` must also contain
+  `enforcement.yaml`; ancestry provides navigation, never inherited requirements.
+- A change stores its `spec.md` and `enforcement.yaml` deltas under the SAME
+  plane-qualified locator as the target current pair, so both members move together.
+
+**Agents plane (this project declares it):** its members are the repo's OWN
+agentic instruments (review panel, repo-specific skills, subagents, hooks), NOT
+guardrails on agent behavior — those ride on the plane whose subject they
+constrain. Each agents `spec.md` **describes** an agent-operational artifact
+(`config.yaml`, the lens set, a `SKILL.md`, a hook) and its `enforcement.yaml`
+binds a **conformance/drift source** to that artifact using a type from the
+resolved project roster — no agents-only type, and the spec never generates the
+artifact (the runtime keeps the artifact as its source of truth). `specbase
+init` may PLANT baseline agents specs (`agents/spec-driven`, `agents/review-panel`)
+directly as scaffolding — the one exception to the proposal→spec→archive flow;
+edit a planted baseline through a change, never by re-running init.
+
+### Authoring rules (governed)
+
+These rules travel with this skill; apply them whenever you place or write a
+governed pair. They are the current text of this project's clean manifestos.
+
+**Placement - where a pair belongs:**
+
+Placing a governed pair in the spec tree:
+
+- Treat planes as peers, never as layers. Each plane answers to a different
+  actor, on its own clock.
+- Apply the actor test: put two requirements in the same plane only if the same
+  actor would demand their revision. When the plane is ambiguous, ask who shows
+  up angry when the requirement breaks.
+- Give every fact exactly one home locator. Let other planes reference it by
+  locator; never let them restate it.
+- Expect co-change: one feature may legitimately land deltas in several planes.
+- Forbid coupled change: editing one plane's text must never force an edit to
+  another's.
+- Apply the swap test: swapping a vendor, a CI system, or a runtime pin must
+  touch ops specs only.
+- Treat depth as volatility. A leaf refines its ancestors; a parent never
+  depends on a leaf.
+- Let ripple flow leafward. A parent edit may ripple to its leaves; a leaf edit
+  must never force an ancestor edit.
+- Keep every node open-closed. Adding a leaf must touch nothing above it. A
+  parent that lists its children has a reverse dependency.
+- Inherit nothing. Ancestry provides navigation only; parent and leaf bind
+  independently, and a conflict between them is a defect, not a precedence
+  question.
+- Place each requirement at the depth that matches how far you intend its
+  changes to ripple.
+- Hoist on duplication. Promote a requirement to the parent only when two or
+  more siblings would otherwise duplicate it. Leave specifics at the leaf.
+- Quantify to place. "Every X SHALL…" is a parent claim; enforce it by one
+  conformance test over the registry, not by per-child assertions.
+- Grant no leaf exemptions. If one leaf cannot satisfy a parent invariant,
+  narrow the parent; never special-case the leaf.
+- Earn parents. Default an intermediate directory to a pure namespace with no
+  `spec.md`, and create the pair only when siblings actually share invariants.
+- Earn depth. Flatten an intermediate node that has no pair and no plausible
+  one.
+
+Reject these placement smells: leaked fact, restated truth across planes, churny
+parent, enumerating parent, speculative parent, leaf exemption.
+
+**Writing - what one pair says:**
+
+Writing one governed spec pair (`spec.md` + `enforcement.yaml`):
+
+- State only current, verifiable truth. Write WHAT the system promises, never
+  HOW the code delivers it. Delete mechanism narration.
+- Give every candidate requirement a verdict: keep durable truth, promote a real
+  structural invariant to the architecture plane, demote code narration to
+  design docs, drop what is superseded.
+- Make one claim per requirement. Split a compound requirement.
+- Use SHALL, name the actor, and state an observable outcome in active voice.
+- Write every claim so a check could fail it. If no check can fail the claim,
+  rewrite it or demote it.
+- Put a universal claim ("every command SHALL…") at a parent locator.
+- Write scenarios as examples, not enumeration. The requirement owns the claim;
+  cover the representative case, the edge case, and the risky case.
+- Keep foreign facts out. Name the role ("the telemetry backend"), never the
+  vendor another plane owns.
+- Reference a foreign truth by its locator and never restate its content. A
+  restated truth is a future lie.
+- Bind checks at the requirement level, not per scenario.
+- Prefer the highest-leverage check. One fitness function or property test beats
+  many example tests.
+- Select a type from the resolved project roster and keep each binding to exactly
+  `type`, requirement-level `covers`, and one `source`.
+- Keep source behavior, harness details, failure signals, and known boundaries in
+  planning artifacts and the source itself.
+- Report structural linkage, native-harness execution, and semantic
+  correspondence separately.
+- Never write a test to inflate coverage. `degraded` is a fact, not a failure.
+
+Reject these writing smells: mechanism narration, untestable claim, compound
+claim, enumerated scenarios, foreign fact, restated truth, hollow binding,
+per-scenario binding.
+
+### Health check first (governed)
+
+Open a governed explore session by consulting the aggregated coverage view:
+run `specbase coverage --json` and read the per-spec states and orphan
+classes. Mention any rot or gaps in the areas the idea touches - hanging
+claims, stale bindings, **degraded** specs (covered only by review/manual
+evidence), unresolved sources, or orphaned enforcement - and factor that health
+into the discussion. When the idea touches a spec whose state is hanging,
+stale, or degraded, surface that state and suggest addressing it or explicitly
+deferring it in the proposal.
+
+### Staged exploration: behavior -> structure -> enforcement (governed)
+
+Walk a new idea through three named stages. Stay a conversational thinking
+partner - the stages order the discussion, they are not a rigid script:
+
+1. **Desired behavior.** What observable outcome does the user want, and which
+   **behavioral spec pair** (`specs/behavior/...`) would own it?
+2. **Supporting structure.** What structure must remain true to build it -
+   packages, responsibilities, boundaries, invariants - and which
+   **architectural spec pair** (`specs/architecture/...`) would own each
+   invariant? Actively ask whether building this introduces any **structural
+   trigger** (see the classifier below); a "yes" to any means an architectural
+   spec is in scope, not optional.
+3. **Enforcement - deferred to its own phase.** Feature exploration covers
+   desired behavior and supporting structure only. Do **NOT** sketch bindings,
+   source files, `covers` lists, or evidence strengths here, and do not decide
+   verifiability: the requirements do not exist yet. Once the feature is
+   proposed, verifiability is decided deliberately by **`/spcb-explore-enforce`**
+   (how each requirement is known to hold) then **`/spcb-propose-enforce`**
+   (writes the bindings and the testing sections on the same change).
+
+**Plane classifier:** explicitly classify which plane(s) the idea touches. For
+EACH declared plane, match the claim to its trigger list below; a "yes" to any
+trigger means a spec in that plane is in scope, not optional:
+
+**behavior plane** — Outcome triggers (it is behavioral truth when the claim is about):
+- a user- or client-visible outcome (what the system DOES, observable),
+- a change to inputs the user provides or outputs the user/client sees,
+- a public contract (HTTP/CLI/UI response shape, error, or flag).
+
+**architecture plane** — Structural triggers (it is architectural truth when building it hits):
+- a new port or adapter, or any new seam between the core and the outside
+  world (persistence, network, filesystem, clock, external service);
+- a new package, module, or layer, or a shift of responsibility between
+  existing ones;
+- a new dependency edge or boundary rule (who may import/depend on whom),
+  or a change to an existing one;
+- a new cross-cutting invariant the code must uphold (purity, determinism,
+  dependency injection, isolation, error-handling policy).
+
+**ops plane** — Selection/run triggers (it is ops truth when the claim is about):
+- adopting, replacing, or removing a dependency, runtime, or tool;
+- how the dev environment boots or what it must mirror;
+- infrastructure declared as state (Terraform/IaC) rather than ad-hoc scripts;
+- how the system is deployed or where it runs in production.
+
+**code-quality plane** — Smell/quality triggers (it is code-quality truth when the claim is about):
+- a code smell to prohibit (ambient time, hidden coupling, deep nesting);
+- a clean-code quality the code must uphold (names reveal intent, no cruft);
+- what makes a good test (assert behavior not implementation, no mock-call
+  order assertions).
+
+**design-system plane** — Identity triggers (it is design-system truth when the claim is about):
+- a design token or token set (color, type scale, spacing, motion) and what
+  the token artifact must contain — the truth DESCRIBES the token file, which
+  stays the runtime source of truth;
+- a design principle the UI must uphold (contrast, density, affordance,
+  accessibility floor);
+- the product voice: how copy, labels, and errors must read.
+Token truths are enforced by token-lint / contrast + a11y checks against the
+token artifact; principle and voice truths bind the design review lens.
+NOT a user-visible outcome of a feature — that is behavior.
+
+**agents plane** — Instrument triggers (it is agents truth when the claim is about one of the
+repo’s OWN agentic instruments, NOT how an agent should behave):
+- a review panel / lens set the repo runs over its own code;
+- a repo-specific skill, subagent, or command the repo builds for agents;
+- a hook (commit, CI, or tool hook) the repo installs as an agent guardrail;
+- the repo’s use of the spec-driven workflow itself (spcb, its plane roster).
+NOT a tool/language preference or safety rule for generated code — those ride
+on the plane whose subject they constrain (ops, code-quality, behavior).
+Each agents spec DESCRIBES an operational artifact (config.yaml, the lens set,
+a SKILL.md, a hook) and is enforced by a conformance/drift check against it —
+the artifact stays the runtime source of truth; the spec never generates it.
+
+- For user-added planes beyond the defaults, fetch `specModel.planes` from
+  `specbase status --json` and match the claim to the plane whose declared
+  `purpose` best fits the claim's nature. Do not force a claim into a plane
+  whose purpose it does not match.
+- If the idea touches several planes, name a candidate locator in EACH touched
+  plane and author one spec pair per plane. Example: "add persistent history" is
+  behavioral (`behavior/history`: save-on-write, list) AND architectural
+  (`architecture/persistence-port`: a new store port + adapter) - author both,
+  and bind each invariant to the check that protects it.
+- If it only alters one plane's concerns within the existing others, plan a spec
+  pair in that plane only and say why no other plane is needed.
+
+The enforcement philosophy lives with the enforcement phase
+(`/spcb-explore-enforce` + `/spcb-propose-enforce`), where the requirements
+and scenarios exist to bind against. Feature exploration does not resolve it -
+that is the point of the split.
+
+### Classifying durable insights (governed)
+
+Before offering to capture anything, decide which of five homes an insight
+belongs to - they are not interchangeable:
+
+| Insight | Home |
+|---|---|
+| User/client-visible capability that must stay true | Behavioral spec pair (`specs/behavior/...`) |
+| Package responsibility or dependency invariant that must stay true | Architectural spec pair (`specs/architecture/...`) |
+| Repo/ops selection or run-time invariant | Ops spec pair (`specs/ops/...`) |
+| Code smell, quality, or rule | Code-quality spec pair (`specs/code-quality/...`) |
+| Durable claim-to-source link | Paired `enforcement.yaml` binding |
+| Intended proof, source contract, harness, and boundary | Proposal, design, tasks, and the source |
+| Why THIS change is being made a certain way | `design.md` / `proposal.md` (change design) |
+| Historical rationale for a past transition | The dated change archive |
+
+- When exploration establishes a package responsibility or dependency invariant
+  that must remain true, name it as a possible **architectural requirement** and
+  consider how it could be **enforced** (which resolved type and source would protect it).
+- When exploration only explains why one implementation approach was chosen for a
+  particular change, its durable home is **design or proposal** (transitional
+  rationale), NOT current architectural truth.
+- Never fold "why we changed it" into an architectural spec: the spec states only
+  what must be true now.
+- When a custom test or lint **tool** itself exposes durable user-visible behavior
+  (its own outputs, flags, or errors), that behavior is **behavioral truth** -
+  specify it in a behavioral spec pair. Bind the architectural requirement to that
+  tool through an **enforcement binding**; do NOT embed the tool's implementation
+  inside the architectural spec.
+
+### Non-deterministic claims: point at a lens or propose one (governed)
+
+When a claim is genuinely **non-deterministic** - no automated check meaningfully
+proves it (does the code actually PRODUCE the behavior? does it DEVIATE from the
+architecture? does this test EXERCISE the claim or just import it?) - it is a
+`review` binding executed by the **review panel**, a growing per-codebase panel of
+blind per-lens reviewers.
+
+- **Point the claim at an existing lens.** Name the review-panel `lens` that owns
+  its concern: `architectural` (deviations from `architecture/**`), `behavioural`
+  (does the code produce `behavior/**`), `ops` (does the repo use what the ops
+  specs declare), `enforcement` (does the bound check actually exercise the claim),
+  or `code-quality` (cleanliness). A lens's scope is a spec-tree subtree, resolved
+  most-specific-first.
+- **Or propose a new/scoped lens - never auto-create one.** If no existing lens
+  fits, PROPOSE adding a new lens, or splitting a broad lens into a scoped one over
+  a nested subtree (e.g. `architecture/rings/boundaries`), as a normal change.
+  Growth is by proposal: the panel never adds or splits a lens on its own.
+- **Coverage makes the pressure visible.** `specbase coverage` reports each lens's
+  review-claim load, un-lensed review claims, and split candidates - use it to
+  decide when to grow a lens, split one, or harden a claim to automated. The tool
+  surfaces the case; the human makes the call.

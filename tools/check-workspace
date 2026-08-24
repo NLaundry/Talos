@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Conformance source for architecture.foundational-workspace (bindings:
+# single-workspace, core-role-manifest, non-vacuous-ring).
+#
+# Reads `cargo metadata` plus the root manifest's role table
+# ([workspace.metadata.talos]) and fails on:
+#   - first-party crates living outside the workspace;
+#   - a vacuous ring (fewer than one core or one adapter crate);
+#   - role/designation drift between dylint.toml and the role manifest.
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$root"
+
+fail() { echo "FAIL architecture.foundational-workspace: $*" >&2; exit 1; }
+
+[[ -f Cargo.toml ]] || fail "no workspace root manifest"
+grep -q '^\[workspace\]' Cargo.toml || fail "root manifest is not a workspace"
+
+metadata="$(cargo metadata --no-deps --format-version 1)"
+
+# All first-party packages live under crates/ or lints/.
+echo "$metadata" | jq -r '.workspace_members[]' \
+| while read -r mp; do
+    case "$mp" in
+      *"/crates/"*|*"/lints/talos-"*) ;;
+      *) fail "first-party crate outside crates/ or lints/: $mp" ;;
+    esac
+  done
+
+core_count="$(echo "$metadata" | jq '[.workspace_members[] | test("crates/")] | length')"
+adapter_declared="$(awk '/^\[workspace.metadata.talos\]/{inblk=1} inblk && /^adapter/{print; exit}' Cargo.toml)"
+core_declared="$(awk '/^\[workspace.metadata.talos\]/{inblk=1} inblk && /^core/{print; exit}' Cargo.toml)"
+[[ -n "$adapter_declared" ]] || fail "role manifest declares no adapter roles"
+[[ -n "$core_declared" ]] || fail "role manifest declares no core roles"
+
+n_core="$(awk '/^\[workspace.metadata.talos\]/{inblk=1} inblk && /^core/{gsub(/[][]/,""); sub(/^core[[:space:]]*=[[:space:]]*/,""); gsub(/"/,""); print; exit}' Cargo.toml | tr ',' '\n' | grep -c . || true)"
+n_adapter="$(awk '/^\[workspace.metadata.talos\]/{inblk=1} inblk && /^adapter/{gsub(/[][]/,""); sub(/^adapter[[:space:]]*=[[:space:]]*/,""); gsub(/"/,""); print; exit}' Cargo.toml | tr ',' '\n' | grep -c . || true)"
+[[ "${n_core:-0}" -ge 1 ]] || fail "non-vacuous ring violated: no core-designated crate"
+[[ "${n_adapter:-0}" -ge 1 ]] || fail "non-vacuous ring violated: no adapter-designated crate"
+
+# Designation plumbing stays in sync between the two manifests: every lint
+# library must have a dylint.toml section scoping every declared core crate.
+for lib in lints/talos-*; do
+  libname="$(basename "$lib")"
+  grep -q "^\\[${libname}\\]" dylint.toml || fail "dylint.toml has no [$libname] section"
+done
+cores="$(sed -n '/^core/,/^adapter/p' Cargo.toml | head -1)"
+for c in $(echo "$cores" | tr ',' '\n' | tr -d ' "' | grep -v '^core=' | grep -v '^$'); do
+  u="${c//-/_}"
+  grep -q "$c\|$u" dylint.toml || fail "core crate '$c' missing from dylint.toml scoping"
+done
+
+echo "check-workspace: OK (single workspace, roles from manifest, ring non-vacuous: ${n_core} core / ${n_adapter} adapter)"

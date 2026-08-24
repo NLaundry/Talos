@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Conformance source for ops.native-lints (bindings: dylint-harness,
+# lints-track-toolchain).
+#
+# Proves:
+#   1. every declared lint library builds against the committed toolchain pin
+#      (a pin change that breaks the lint build fails here);
+#   2. the harness discovers the libraries and runs them over the workspace
+#      (zero discovered libraries is a failure once any library exists).
+#
+# Fails non-zero naming the violated invariant otherwise.
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$root"
+
+# The committed lint toolchain pin (lints/rust-toolchain.toml).
+pin_channel="$(awk -F'"' '/^channel/{print $2; exit}' lints/rust-toolchain.toml)"
+if [[ -z "${pin_channel:-}" ]]; then
+  echo "FAIL ops.native-lints: lints/rust-toolchain.toml declares no channel" >&2
+  exit 1
+fi
+
+# Resolve the full toolchain triple the way rustup names it.
+tc="$(rustup run "$pin_channel" rustc --version --verbose \
+      | awk '/host:/ {print $2}')"
+tc="${pin_channel}-${tc}"
+echo "check-lints: toolchain ${tc}"
+
+# 1. Lint libraries must build against the pinned toolchain.
+for lib in lints/talos-*; do
+  rustup run "$pin_channel" cargo build -p "$(basename "$lib")" --release
+done
+
+# 2. Place the built libraries where the harness discovers them, then run
+#    them over the workspace. Zero discovered libraries is a failure.
+lib_dir="target/dylint/libraries/${tc}/release"
+mkdir -p "$lib_dir"
+found=0
+for lib in lints/talos-*; do
+  name="$(basename "$lib")"
+  crate_name="${name//-/_}"
+  dylib="target/release/lib${crate_name}.dylib"
+  if [[ ! -f "$dylib" ]]; then
+    echo "FAIL ops.native-lints: expected ${dylib} after build" >&2
+    exit 1
+  fi
+  cp "$dylib" "${lib_dir}/lib${crate_name}@${tc}.dylib"
+  found=$((found + 1))
+done
+if [[ "$found" -eq 0 ]]; then
+  echo "FAIL ops.native-lints: no lint libraries under lints/" >&2
+  exit 1
+fi
+
+export RUSTUP_TOOLCHAIN="$tc"
+cargo dylint --all --no-build
+status=$?
+
+echo "check-lints: OK (${found} libraries ran against the workspace)"
+exit "$status"

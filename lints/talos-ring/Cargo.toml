@@ -1,0 +1,24 @@
+[package]
+name = "talos-ring"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Fires when a core-designated crate names an external crate outside the allowlist"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# Vendored + patched: upstream macro still emits `register_late_pass`, renamed in
+# recent nightlies. See vendor/dylint-linting/README-TALOS.md.
+dylint_linting = { path = "../vendor/dylint-linting" }
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+filetime = "0.2"
+dylint_testing = { git = "https://github.com/trailofbits/dylint", rev = "d090163" }
+talos-adapter-dummy = { path = "../../crates/talos-adapter-dummy" }
+talos-core = { path = "../../crates/talos-core" }
+
+[package.metadata.rust-analyzer]
+rustc_private = true

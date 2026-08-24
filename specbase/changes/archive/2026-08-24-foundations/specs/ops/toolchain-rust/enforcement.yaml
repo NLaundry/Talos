@@ -1,0 +1,12 @@
+# Compact binding index. The sibling spec.md supplies pair identity.
+bindings:
+  pin-conformance:
+    type: command
+    covers:
+      - pinned-toolchain
+    source: tools/check-pin
+  language-review:
+    type: review
+    covers:
+      - rust-language
+    source: ops
