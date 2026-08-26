@@ -1,0 +1,8 @@
+# Compact binding index. The sibling spec.md supplies pair identity.
+bindings:
+  lint-build:
+    type: command
+    covers:
+      - dylint-harness
+      - lints-track-toolchain
+    source: tools/check-lints

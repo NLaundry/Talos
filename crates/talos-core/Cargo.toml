@@ -1,0 +1,11 @@
+[package]
+name = "talos-core"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lints]
+workspace = true
+
+# Core depends on nothing outside itself (architecture.hexagonal-core).
+[dependencies]

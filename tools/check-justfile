@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Conformance source for ops.task-runner (bindings: justfile-committed,
+# recipes-without-logic).
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$root"
+
+fail() { echo "FAIL ops.task-runner: $*" >&2; exit 1; }
+
+[[ -f justfile ]] || fail "no committed justfile at repository root"
+
+# Every recipe body must be thin: tool invocations only. Flag inline logic.
+recipe=""
+lineno=0
+while IFS= read -r line; do
+  lineno=$((lineno + 1))
+  if ! printf '%s' "$line" | grep -q '^ '; then
+    r="$(printf '%s' "$line" | sed -E -n 's/^@?([a-zA-Z0-9_-]+):.*/\1/p')"
+    if [[ -n "$r" ]]; then recipe="$r"; fi
+    continue
+  fi
+  body="${line#"${line%%[![:space:]]*}"}"
+  body="${body#@}"
+  case "$body" in
+    ""|\#*) continue ;;
+  esac
+  case "$body" in
+    *"if "*|*"then"*|*"fi;"*|*"for "*|*"while "*|*"|| echo"*|*"&& echo"*)
+      fail "inline logic in recipe '$recipe' (line $lineno): $body" ;;
+  esac
+done < justfile
+
+# A ci recipe must exist and invoke every owned gate.
+grep -q '^ci:' justfile || fail "missing 'ci' recipe"
+for gate in check-pin check-workspace check-lints fmt-check clippy test test-lints; do
+  grep -qE "(^|[ :])$gate([ ]|$)" justfile || fail "'ci' does not include gate '$gate'"
+done
+
+# The runner must be usable: `just --list` succeeds and mentions ci.
+command -v just >/dev/null || { echo "FAIL: just required" >&2; exit 1; }
+listing="$(just --list)"
+printf '%s\n' "$listing" | grep -q "ci" || fail "just --list output missing 'ci'"
+
+echo "check-justfile: OK (committed justfile, recipes without logic, ci runs all gates)"

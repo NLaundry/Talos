@@ -1,0 +1,7 @@
+id: talos-foundations
+summary: "Talos ground floor: architectural principles, ops truth, enforcement
+  contracts, then the hello-hexagon workspace that satisfies them."
+created: 2026-08-23
+members:
+  - foundations-be0e1b00
+  - scaffold-workspace-hello-hexagon-skeleton-just-task-runner-157c68f0

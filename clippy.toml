@@ -1,0 +1,2 @@
+# Keep Clippy suggestions within the compiler floor in rust-toolchain.toml.
+msrv = "1.98.0"

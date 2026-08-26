@@ -1,0 +1,13 @@
+# Compact binding index. The sibling spec.md supplies pair identity.
+bindings:
+  ring-lint:
+    type: lint
+    covers:
+      - inward-deps
+      - ports-owned-by-core
+    source: lints/talos-ring/src/lib.rs
+  ambient-io-lint:
+    type: lint
+    covers:
+      - no-ambient-effects
+    source: lints/talos-purity/src/lib.rs

@@ -1,0 +1,14 @@
+error: `std::time::SystemTime::now` reads ambient state; inject it through a port defined in core (architecture.hexagonal-core)
+  --> $DIR/violates_purity.rs:3:13
+   |
+LL |     let _ = std::time::SystemTime::now();
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: `std::env::var` reads ambient state; inject it through a port defined in core (architecture.hexagonal-core)
+  --> $DIR/violates_purity.rs:4:16
+   |
+LL |     let home = std::env::var("HOME");
+   |                ^^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 2 previous errors
+

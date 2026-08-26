@@ -1,0 +1,39 @@
+bindings:
+  workspace-lint-inheritance:
+    type: static-analysis
+    covers:
+      - workspace-single-source
+    source: tools/check-workspace
+  workspace-lint-policy:
+    type: lint
+    covers:
+      - tier1-denied
+      - pedantic-enumerated
+      - docs-lints-denied
+    source: Cargo.toml#workspace-lints
+  lint-policy-shape:
+    type: static-analysis
+    covers:
+      - pedantic-enumerated
+      - escape-hatch-pattern
+    source: tools/check-lint-policy
+  check-gate:
+    type: command
+    covers:
+      - gate-fails-build
+    source: justfile#check
+  suppression-lint:
+    type: lint
+    covers:
+      - escape-hatch-pattern
+    source: Cargo.toml#workspace-lints
+  msrv-sync-review:
+    type: review
+    covers:
+      - msrv-synced
+    source: code-quality
+  suppression-review:
+    type: review
+    covers:
+      - tier3-accrual
+    source: code-quality

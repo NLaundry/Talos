@@ -1,0 +1,15 @@
+# Rust build output
+target/
+*.rmeta
+
+# RPIV runtime output
+.rpiv/artifacts/
+.rpiv/workflows/runs/
+
+# Local editor and agent state
+.agents/
+.serena/
+.vtcode/
+vtcode.toml
+
+.DS_Store

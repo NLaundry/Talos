@@ -1,0 +1,8 @@
+# Lint crates ride a nightly aligned with the product pin in ../rust-toolchain.toml
+# (1.98.0 was cut from this nightly's commit). Dylint libraries use rustc internal
+# APIs whose compatibility gates are nightly-date based, so they cannot build on
+# stable. See specs/ops/native-lints: this pin moves WITH the product pin.
+[toolchain]
+channel = "nightly-2026-08-10"
+profile = "minimal"
+components = ["clippy", "llvm-tools-preview", "rustc-dev"]

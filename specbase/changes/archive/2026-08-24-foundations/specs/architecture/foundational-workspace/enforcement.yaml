@@ -1,0 +1,9 @@
+# Compact binding index. The sibling spec.md supplies pair identity.
+bindings:
+  workspace-conformance:
+    type: command
+    covers:
+      - single-workspace
+      - core-role-manifest
+      - non-vacuous-ring
+    source: tools/check-workspace
