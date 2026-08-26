@@ -4,6 +4,7 @@
 /// no ambient effects). Adapters implement it with real clocks;
 /// tests implement it with fakes.
 pub trait Clock {
+    /// Returns the current time as milliseconds from the Unix epoch.
     fn now_millis(&self) -> u64;
 }
 

@@ -5,6 +5,9 @@ edition = "2024"
 publish = false
 description = "Fires on ambient clock/filesystem/network/environment/process access inside core-designated crates"
 
+[lints]
+workspace = true
+
 [lib]
 crate-type = ["cdylib"]
 

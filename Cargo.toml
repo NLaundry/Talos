@@ -14,3 +14,24 @@ adapter = ["talos-adapter-dummy"]
 # (ops.native-lints).
 [workspace.metadata.dylint]
 libraries = [{ path = "lints/*" }]
+
+# workspace-lints: the single lint policy inherited by every workspace member.
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.rustdoc]
+broken_intra_doc_links = "deny"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+must_use_candidate = "allow"
+missing_panics_doc = "allow"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+indexing_slicing = "deny"
+allow_attributes_without_reason = "deny"

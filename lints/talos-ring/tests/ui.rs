@@ -1,8 +1,22 @@
+#![cfg_attr(
+    test,
+    allow(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::panic,
+        clippy::todo,
+        clippy::unimplemented,
+        clippy::indexing_slicing,
+        missing_docs,
+        reason = "test harnesses may use panicking setup and omit public documentation"
+    )
+)]
+
 use std::path::Path;
 use std::process::Command;
 
 /// Builds this lint library and places the @toolchain-suffixed dylib where
-/// dylint_testing's driver expects it (the repo does not use dylint-link as
+/// `dylint_testing`'s driver expects it (the repo does not use `dylint-link` as
 /// its global linker).
 fn ensure_built_library() {
     let name = env!("CARGO_PKG_NAME");
@@ -34,7 +48,7 @@ fn ensure_built_library() {
         .expect("examples")
     {
         let p = entry.expect("entry").path();
-        if p.extension().map_or(false, |e| e == "rs") {
+        if p.extension().is_some_and(|e| e == "rs") {
             let _ = filetime::set_file_mtime(&p, filetime::FileTime::now());
         }
     }

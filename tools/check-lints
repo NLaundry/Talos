@@ -27,6 +27,11 @@ tc="$(rustup run "$pin_channel" rustc --version --verbose \
 tc="${pin_channel}-${tc}"
 echo "check-lints: toolchain ${tc}"
 
+# Ensure Cargo also resolves rustc and related tools from the selected pin.
+toolchain_bin="$(dirname "$(rustup which --toolchain "$pin_channel" cargo)")"
+export PATH="$toolchain_bin:$PATH"
+export RUSTUP_TOOLCHAIN="$tc"
+
 # 1. Lint libraries must build against the pinned toolchain.
 for lib in lints/talos-*; do
   rustup run "$pin_channel" cargo build -p "$(basename "$lib")" --release
@@ -53,7 +58,6 @@ if [[ "$found" -eq 0 ]]; then
   exit 1
 fi
 
-export RUSTUP_TOOLCHAIN="$tc"
 cargo dylint --all --no-build
 status=$?
 

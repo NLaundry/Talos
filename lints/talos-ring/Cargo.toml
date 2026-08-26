@@ -5,6 +5,9 @@ edition = "2024"
 publish = false
 description = "Fires when a core-designated crate names an external crate outside the allowlist"
 
+[lints]
+workspace = true
+
 [lib]
 crate-type = ["cdylib"]
 

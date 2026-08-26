@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Conformance source for architecture.foundational-workspace (bindings:
-# single-workspace, core-role-manifest, non-vacuous-ring).
+# single-workspace, core-role-manifest, non-vacuous-ring) and
+# code-quality.lint-budget (binding: workspace-lint-inheritance).
 #
 # Reads `cargo metadata` plus the root manifest's role table
 # ([workspace.metadata.talos]) and fails on:
 #   - first-party crates living outside the workspace;
 #   - a vacuous ring (fewer than one core or one adapter crate);
-#   - role/designation drift between dylint.toml and the role manifest.
+#   - role/designation drift between dylint.toml and the role manifest;
+#   - a member that omits or overrides the workspace lint policy.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -18,6 +20,30 @@ fail() { echo "FAIL architecture.foundational-workspace: $*" >&2; exit 1; }
 grep -q '^\[workspace\]' Cargo.toml || fail "root manifest is not a workspace"
 
 metadata="$(cargo metadata --no-deps --format-version 1)"
+
+# Every member inherits the root lint policy and defines no local override.
+echo "$metadata" | jq -r '.packages[].manifest_path' \
+| while read -r manifest; do
+    member="$(basename "$(dirname "$manifest")")"
+    if grep -Eq '^\[lints\.' "$manifest"; then
+      fail "workspace member '$member' declares a member-level lint policy"
+    fi
+
+    lint_entries="$(awk '
+      /^\[lints\][[:space:]]*$/ { inside = 1; next }
+      /^\[/ { inside = 0 }
+      inside {
+        sub(/#.*/, "")
+        if ($0 ~ /[^[:space:]]/) print
+      }
+    ' "$manifest")"
+    entry_count="$(printf '%s\n' "$lint_entries" | grep -c . || true)"
+    marker_count="$(printf '%s\n' "$lint_entries" \
+      | grep -Ec '^workspace[[:space:]]*=[[:space:]]*true[[:space:]]*$' || true)"
+    if [[ "$entry_count" -ne 1 || "$marker_count" -ne 1 ]]; then
+      fail "workspace member '$member' must declare only [lints] workspace = true"
+    fi
+  done
 
 # All first-party packages live under crates/ or lints/.
 echo "$metadata" | jq -r '.workspace_members[]' \

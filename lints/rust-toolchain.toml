@@ -5,4 +5,4 @@
 [toolchain]
 channel = "nightly-2026-08-10"
 profile = "minimal"
-components = ["llvm-tools-preview", "rustc-dev"]
+components = ["clippy", "llvm-tools-preview", "rustc-dev"]

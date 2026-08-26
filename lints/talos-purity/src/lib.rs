@@ -1,7 +1,10 @@
+//! Rejects ambient effects in core-designated crates.
+
 #![feature(rustc_private)]
 #![warn(unused_extern_crates)]
 
 extern crate rustc_hir;
+extern crate rustc_lint;
 extern crate rustc_span;
 
 use rustc_hir::{ExprKind, def::DefKind, def::Res};
@@ -9,31 +12,35 @@ use rustc_lint::{LateContext, LateLintPass};
 use rustc_span::Span;
 use serde::Deserialize;
 
-dylint_linting::impl_late_lint! {
-    /// ### What it does
-    ///
-    /// Fires when a core-designated crate reaches an ambient effect: reading
-    /// the clock, the filesystem, the network, environment variables, or
-    /// spawning processes. All such effects must enter core through injected
-    /// ports (architecture.hexagonal-core: `no-ambient-effects`).
-    ///
-    /// ### Known problems
-    ///
-    /// Detects known ambient call paths at name-resolution level; effects
-    /// hidden behind permitted dependencies need new entries over time.
-    ///
-    /// ### Configuration
-    ///
-    /// Scoped by `dylint.toml`:
-    ///
-    /// ```toml
-    /// [talos_purity]
-    /// core_crates = ["talos_core"]
-    /// ```
-    pub TALOS_PURITY,
-    Deny,
-    "core crates must obtain time, I/O, randomness, and environment through injected ports",
-    TalosPurity::new()
+mod registration {
+    use super::TalosPurity;
+
+    dylint_linting::impl_late_lint! {
+        /// ### What it does
+        ///
+        /// Fires when a core-designated crate reaches an ambient effect: reading
+        /// the clock, the filesystem, the network, environment variables, or
+        /// spawning processes. All such effects must enter core through injected
+        /// ports (architecture.hexagonal-core: `no-ambient-effects`).
+        ///
+        /// ### Known problems
+        ///
+        /// Detects known ambient call paths at name-resolution level; effects
+        /// hidden behind permitted dependencies need new entries over time.
+        ///
+        /// ### Configuration
+        ///
+        /// Scoped by `dylint.toml`:
+        ///
+        /// ```toml
+        /// [talos_purity]
+        /// core_crates = ["talos_core"]
+        /// ```
+        pub TALOS_PURITY,
+        Deny,
+        "core crates must obtain time, I/O, randomness, and environment through injected ports",
+        TalosPurity::new()
+    }
 }
 
 /// Ambient paths banned in core. Prefix rules (ending in `::`) match any
@@ -60,12 +67,12 @@ struct PurityConfig {
     core_crates: Vec<String>,
 }
 
-pub struct TalosPurity {
+struct TalosPurity {
     config: PurityConfig,
 }
 
 impl TalosPurity {
-    pub fn new() -> Self {
+    fn new() -> Self {
         Self {
             config: dylint_linting::config_or_default(env!("CARGO_PKG_NAME")),
         }
@@ -79,7 +86,7 @@ impl TalosPurity {
         self.config.core_crates.iter().any(|c| c == &name)
     }
 
-    fn check_def(&self, cx: &LateContext<'_>, did: rustc_span::def_id::DefId, span: Span) {
+    fn check_def(cx: &LateContext<'_>, did: rustc_span::def_id::DefId, span: Span) {
         let path = cx.tcx.def_path_str(did);
         let banned = BANNED_PREFIXES.iter().any(|p| path.starts_with(p))
             || BANNED_TAILS.iter().any(|t| path.ends_with(t));
@@ -106,22 +113,22 @@ impl<'tcx> LateLintPass<'tcx> for TalosPurity {
                 // typeck; free functions fall back to qpath resolution.
                 if let Some((kind, did)) = cx.typeck_results().type_dependent_def(callee.hir_id) {
                     if matches!(kind, DefKind::AssocFn | DefKind::Fn | DefKind::Ctor(..)) {
-                        self.check_def(cx, did, expr.span);
+                        Self::check_def(cx, did, expr.span);
                     }
                 } else if let ExprKind::Path(qpath) = callee.kind {
                     let res = cx.typeck_results().qpath_res(&qpath, callee.hir_id);
-                    if let Res::Def(kind, did) = res {
-                        if matches!(kind, DefKind::Fn | DefKind::AssocFn | DefKind::Ctor(..)) {
-                            self.check_def(cx, did, expr.span);
-                        }
+                    if let Res::Def(kind, did) = res
+                        && matches!(kind, DefKind::Fn | DefKind::AssocFn | DefKind::Ctor(..))
+                    {
+                        Self::check_def(cx, did, expr.span);
                     }
                 }
             }
             ExprKind::MethodCall(..) => {
-                if let Some((kind, did)) = cx.typeck_results().type_dependent_def(expr.hir_id) {
-                    if matches!(kind, DefKind::AssocFn) {
-                        self.check_def(cx, did, expr.span);
-                    }
+                if let Some((kind, did)) = cx.typeck_results().type_dependent_def(expr.hir_id)
+                    && matches!(kind, DefKind::AssocFn)
+                {
+                    Self::check_def(cx, did, expr.span);
                 }
             }
             _ => {}

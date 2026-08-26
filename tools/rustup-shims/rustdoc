@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+toolchain="${RUSTUP_TOOLCHAIN:-$(awk -F'"' '/^channel/{print $2; exit}' "$root/lints/rust-toolchain.toml")}"
+exec rustup run "$toolchain" rustdoc "$@"

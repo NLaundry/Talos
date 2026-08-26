@@ -1,39 +1,46 @@
+//! Enforces dependency direction for core-designated crates.
+
 #![feature(rustc_private)]
 #![warn(unused_extern_crates)]
 
 extern crate rustc_hir;
+extern crate rustc_lint;
 extern crate rustc_span;
 
 use rustc_hir::{ExprKind, ItemKind, def::Res, def_id::LOCAL_CRATE};
 use rustc_lint::{LateContext, LateLintPass};
 use serde::Deserialize;
 
-dylint_linting::impl_late_lint! {
-    /// ### What it does
-    ///
-    /// Fires when a core-designated crate names a foreign crate: via `use`,
-    /// or via any resolved expression path. Enforces
-    /// architecture.hexagonal-core requirements `inward-deps` and
-    /// `ports-owned-by-core`: core depends only on itself, so every port it
-    /// consumes is necessarily core-defined.
-    ///
-    /// ### Known problems
-    ///
-    /// Bare `extern crate` declarations are not checked; they cannot appear
-    /// in edition-2024 code without a matching resolved path anyway.
-    ///
-    /// ### Configuration
-    ///
-    /// Scoped by `dylint.toml`:
-    ///
-    /// ```toml
-    /// [talos_ring]
-    /// core_crates = ["talos_core"]
-    /// ```
-    pub TALOS_RING,
-    Deny,
-    "core crates must not name external crates; effects cross into core through core-owned ports",
-    TalosRing::new()
+mod registration {
+    use super::TalosRing;
+
+    dylint_linting::impl_late_lint! {
+        /// ### What it does
+        ///
+        /// Fires when a core-designated crate names a foreign crate: via `use`,
+        /// or via any resolved expression path. Enforces
+        /// architecture.hexagonal-core requirements `inward-deps` and
+        /// `ports-owned-by-core`: core depends only on itself, so every port it
+        /// consumes is necessarily core-defined.
+        ///
+        /// ### Known problems
+        ///
+        /// Bare `extern crate` declarations are not checked; they cannot appear
+        /// in edition-2024 code without a matching resolved path anyway.
+        ///
+        /// ### Configuration
+        ///
+        /// Scoped by `dylint.toml`:
+        ///
+        /// ```toml
+        /// [talos_ring]
+        /// core_crates = ["talos_core"]
+        /// ```
+        pub TALOS_RING,
+        Deny,
+        "core crates must not name external crates; effects cross into core through core-owned ports",
+        TalosRing::new()
+    }
 }
 
 #[derive(Deserialize, Default)]
@@ -42,12 +49,12 @@ struct RingConfig {
     core_crates: Vec<String>,
 }
 
-pub struct TalosRing {
+struct TalosRing {
     config: RingConfig,
 }
 
 impl TalosRing {
-    pub fn new() -> Self {
+    fn new() -> Self {
         Self {
             config: dylint_linting::config_or_default(env!("CARGO_PKG_NAME")),
         }
@@ -58,7 +65,7 @@ impl TalosRing {
         self.config.core_crates.iter().any(|c| c == &name)
     }
 
-    fn check_res(&self, cx: &LateContext<'_>, res: Option<Res>, span: rustc_span::Span) {
+    fn check_res(cx: &LateContext<'_>, res: Option<Res>, span: rustc_span::Span) {
         let Some(Res::Def(_, def_id)) = res else {
             return;
         };
@@ -88,7 +95,7 @@ impl<'tcx> LateLintPass<'tcx> for TalosRing {
             // `path.res` is per-namespace; a foreign crate named in any
             // namespace is a violation.
             for res in path.res.iter().copied() {
-                self.check_res(cx, res, item.span);
+                Self::check_res(cx, res, item.span);
             }
         }
     }
@@ -99,7 +106,7 @@ impl<'tcx> LateLintPass<'tcx> for TalosRing {
         }
         if let ExprKind::Path(qpath) = expr.kind {
             let res = cx.typeck_results().qpath_res(&qpath, expr.hir_id);
-            self.check_res(cx, Some(res), expr.span);
+            Self::check_res(cx, Some(res), expr.span);
         }
     }
 }
